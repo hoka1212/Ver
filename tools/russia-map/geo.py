@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Assemble the geometry bundle: federal subjects, countries of Europe and Asia,
+"""Assemble the geometry bundle: federal subjects, countries of Europe, Asia and Africa,
 other land, lakes."""
 import json, os
 SC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -49,7 +49,7 @@ for f in json.load(open(os.path.join(SC, 'russia_40.json')))['features']:
     russia.extend(rings(f['geometry']))
 russia = round_poly(russia, 3)
 
-# ---- страны Европы, Азии и Северной Африки ---------------------------------------
+# ---- страны Европы, Азии и Африки -------------------------------------------
 # Собраны из тех же областей admin-1, что и субъекты, и генерализованы с ними
 # одним прогоном mapshaper (countries.py prep), поэтому общие границы совпадают
 # точка в точку
@@ -84,7 +84,7 @@ for code, polys in countries.items():
 after = sum(len(r) for v in countries.values() for p in v for r in p)
 print('countries:', len(countries), 'points:', before, '->', after)
 
-# ---- остальная суша мира (Африка, Америка, Австралия, Океания) — серой подложкой
+# ---- остальная суша мира — серой подложкой ----------------------------------
 # Антарктида не показывается: на плоской карте она растянулась бы в широкую
 # полосу по всему низу
 from countries import MERGE
@@ -140,7 +140,7 @@ for f in lk['features']:
     size = (x1 - x0) * (y1 - y0)
     rank = p.get('scalerank') or 9
     if size < 0.12 and rank > 4: continue
-    # озёра России и показанных стран Европы, Азии и Северной Африки, а в остальном мире —
+    # озёра России и показанных стран Европы, Азии и Африки, а в остальном мире —
     # только крупнейшие (Великие озёра, Виктория, Танганьика, Титикака…)
     if not ((y1 > 40 and ((x0 > 18 and x1 < 181) or x0 < -165)) or
             in_countries((x0 + x1) / 2, (y0 + y1) / 2) or
@@ -155,7 +155,7 @@ print('lakes:', len(lakes))
 bundle = {'regions': regions, 'russia': russia, 'countries': countries,
           'land': land, 'lakes': lakes}
 out = os.path.join(SC, 'russia-geo.js')
-with open(out, 'w') as fh:
+with open(out, 'w', encoding='utf-8') as fh:
     fh.write('window.RU_GEO = ')
     json.dump(bundle, fh, ensure_ascii=False, separators=(',', ':'))
     fh.write(';\n')

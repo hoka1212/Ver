@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Extract the largest rivers of Russia and of the countries of Europe, Asia and
-North Africa shown on the map from Natural Earth 10m river centerlines."""
+"""Extract major rivers of Russia, Europe, Asia and Africa from Natural Earth."""
 import json, math, os, sys
 
 SC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -114,12 +113,52 @@ RIVERS = {
  'Narmada':      ('Нармада', 1312, 2),
  'Helmand':      ('Гильменд', 1150, 2),
  'Kapuas':       ('Капуас', 1143, 2),
- # --- Северная Африка: Нил с рукавами дельты, Белый и Голубой Нил в Судане
+ # --- Африка: Нил с рукавами дельты, его притоки и другие крупнейшие реки
  'Nile':         ('Нил', 6650, 1),
  'Rosetta Branch': ('Нил', 6650, 1),
  'Damietta Branch': ('Нил', 6650, 1),
  'El Bahr el Abyad': ('Белый Нил', 3700, 2),
+ 'Bahr el Jebel': ('Белый Нил', 3700, 2),
+ 'Albert Nile':  ('Белый Нил', 3700, 2),
+ 'Victoria Nile': ('Белый Нил', 3700, 2),
  'El Bahr el Azraq': ('Голубой Нил', 1450, 2),
+ 'Abay':         ('Голубой Нил', 1450, 2),
+ 'Atbara':       ('Атбара', 805, 2),
+ 'Congo':        ('Конго', 4700, 1),
+ 'Lualaba':      ('Конго', 4700, 1),
+ 'Niger':        ('Нигер', 4180, 1),
+ 'Zambezi':      ('Замбези', 2574, 1),
+ 'Orange':       ('Оранжевая', 2200, 1),
+ 'Kasai':        ('Касаи', 2153, 2),
+ 'Ubangi':       ('Убанги', 1060, 2),
+ 'Uele':         ('Уэле', 1130, 2),
+ 'Okavango':     ('Окаванго', 1600, 2),
+ 'Cubango':      ('Окаванго', 1600, 2),
+ 'Limpopo':      ('Лимпопо', 1750, 2),
+ 'Sénégal':      ('Сенегал', 1641, 2),
+ 'Bénoué':       ('Бенуэ', 1400, 2),
+ 'Benue':        ('Бенуэ', 1400, 2),
+ 'Volta':        ('Вольта', 1500, 2),
+ 'Mouhoun':      ('Чёрная Вольта', 1350, 2),
+ 'Nakanbé':      ('Белая Вольта', 885, 2),
+ 'Gambia':       ('Гамбия', 1130, 2),
+ 'Chari':        ('Шари', 1400, 2),
+ 'Logone':       ('Логон', 1000, 2),
+ 'Kafue':        ('Кафуэ', 1576, 2),
+ 'Luangwa':      ('Луангва', 770, 2),
+ 'Vaal':         ('Вааль', 1120, 2),
+ 'Cunene':       ('Кунене', 1050, 2),
+ 'Cuanza':       ('Кванза', 960, 2),
+ 'Ogooué':       ('Огове', 1200, 2),
+ 'Sanaga':       ('Санага', 918, 2),
+ 'Shebele':      ('Уэби-Шэбэлле', 1820, 2),
+ 'Shabeelle':    ('Уэби-Шэбэлле', 1820, 2),
+ 'Jubba':        ('Джубба', 1004, 2),
+ 'Awash':        ('Аваш', 1200, 2),
+ 'Tana':         ('Тана', 1000, 2),
+ 'Rufiji':       ('Руфиджи', 600, 2),
+ 'Ruvuma':       ('Рувума', 800, 2),
+ 'Mangoky':      ('Мангоки', 564, 2),
  'Kiz?lirmak':   ('Кызылырмак', 1355, 2),
 }
 
@@ -131,8 +170,8 @@ def in_russia(x, y):
     return False
 
 def in_area(x, y):
-    # Россия и страны Европы, Азии и Северной Африки (реки и так выбраны поимённо)
-    return in_russia(x, y) or (-25 <= x <= 180 and -12 <= y <= 83)
+    # Реки выбраны поимённо; проверка отсекает одноимённые реки других материков.
+    return in_russia(x, y) or (-25 <= x <= 180 and -37 <= y <= 83)
 
 def rdp(pts, eps):
     if len(pts) < 3: return pts
@@ -173,7 +212,7 @@ def main():
             r['lines'].append(line)
     rivers = sorted(out.values(), key=lambda r: (r['order'], -(r['length'] or 0)))
     print(len(rivers), 'rivers', sum(len(r['lines']) for r in rivers), 'segments')
-    with open(os.path.join(SC, 'russia-rivers.js'), 'w') as fh:
+    with open(os.path.join(SC, 'russia-rivers.js'), 'w', encoding='utf-8') as fh:
         fh.write('window.RU_RIVERS = ')
         json.dump(rivers, fh, ensure_ascii=False, separators=(',', ':'))
         fh.write(';\n')

@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Countries of Europe, Asia and North Africa shown next to Russia: geometry and facts.
+"""Countries of Europe, Asia and Africa shown next to Russia: geometry and facts.
 
 Run twice:
   python3 countries.py prep — выбирает из ne10_admin1.geojson области России и
-                              всех стран Европы, Азии и Северной Африки, помечает каждую ключом
+                              всех стран Европы, Азии и Африки, помечает каждую ключом
                               страны grp и пишет eurasia_src.json для mapshaper
   python3 countries.py meta — собирает таблицу стран russia-countries.json:
                               название, тип, часть света, столица с координатами,
@@ -11,6 +11,7 @@ Run twice:
 """
 import json, os, sys, urllib.parse, urllib.request
 SC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 # области Украины, которые на карте показаны в составе России (Крым и
 # Севастополь Natural Earth уже относит к России)
@@ -24,13 +25,10 @@ MERGE = {'HKG': 'CHN', 'MAC': 'CHN', 'ALD': 'FIN', 'FRO': 'DNK', 'GIB': 'GBR',
          'KAB': 'KAZ', 'CNM': 'CYP'}
 # спорные рифы, ледник Сиачен и австралийские острова в Индийском океане
 # государствами не являются и на карте не выделяются
-DROP = {'SCR', 'PGA', 'KAS', 'IOA', 'RUS'}
-# Мальдивы Natural Earth относит к «открытому океану», а не к Азии
-EXTRA = {'MDV': 'Asia'}
-# Северная Африка — по классификации ООН: Египет, Ливия, Тунис, Алжир, Марокко,
-# Судан и Западная Сахара (Бир-Тавиль — ничейная земля, областей у него нет)
-NORTH_AFRICA = {'EGY', 'LBY', 'TUN', 'DZA', 'MAR', 'SDN', 'SAH'}
-PARTS = {'Europe': 'Европа', 'Asia': 'Азия', 'Africa': 'Северная Африка'}
+DROP = {'SCR', 'PGA', 'KAS', 'IOA', 'RUS', 'BRT'}
+# В Natural Earth эти островные государства отнесены к «открытому океану».
+EXTRA = {'MDV': 'Asia', 'MUS': 'Africa', 'SYC': 'Africa'}
+PARTS = {'Europe': 'Европа', 'Asia': 'Азия', 'Africa': 'Африка'}
 
 # Западная Сахара. В слое областей Natural Earth подконтрольная Марокко часть
 # Западной Сахары записана в марокканские области: Уэд-эд-Дахаб целиком, а
@@ -64,7 +62,7 @@ def clip_geom(g, north):
     return {'type': 'MultiPolygon', 'coordinates': polys} if polys else None
 
 def shown(a3, cont):
-    return (cont.get(a3) in ('Europe', 'Asia') or a3 in NORTH_AFRICA) and a3 not in DROP
+    return cont.get(a3) in PARTS and a3 not in DROP
 
 def rings(g):
     if g['type'] == 'Polygon': return [g['coordinates']]
@@ -94,7 +92,7 @@ def prep():
         if p['admin'] == 'Russia' or p['iso_3166_2'] in RU_UA:
             grp = 'RU'
         elif shown(a3, cont):
-            if far_away(*centroid(f['geometry'])): continue
+            if cont[a3] != 'Africa' and far_away(*centroid(f['geometry'])): continue
             grp = 'PMR' if p['adm1_code'] in PMR else MERGE.get(a3, a3)
             if p['iso_3166_2'] in SAHARA_WHOLE: grp = 'SAH'
         else:
@@ -196,9 +194,11 @@ def meta():
     src = json.load(open(os.path.join(SC, 'countries_40.json')))
     codes = sorted(f['properties']['grp'] for f in src['features'])
     adm = {f['properties']['ADM0_A3']: f['properties'] for f in z['features']}
-    wd = wikidata({adm[c]['WIKIDATAID'] for c in codes if c in adm})
-    over = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                       'countries_fix.json')))
+    with open(os.path.join(HERE, 'africa.json'), encoding='utf-8') as fh:
+        africa = json.load(fh)
+    wd = wikidata({adm[c]['WIKIDATAID'] for c in codes if c in adm and c not in africa})
+    with open(os.path.join(HERE, 'countries_fix.json'), encoding='utf-8') as fh:
+        over = json.load(fh)
     out = []
     for c in codes:
         p = adm.get(c, adm['MDA'] if c == 'PMR' else None)
@@ -214,13 +214,15 @@ def meta():
              'note': None,
              # цвет по раскраске Natural Earth: у соседей он всегда разный
              'color': p['MAPCOLOR7']}
+        r.update(africa.get(c, {}))
         r.update(over.get(c, {}))
         r.update(FIX.get(c, {}))
         out.append(r)
     bad = [r['code'] for r in out if not r['capital'] or not r['capitalLL'] or not r['area'] or not r['pop']]
     print('countries:', len(out), 'incomplete:', bad)
     out.sort(key=lambda r: r['short'])
-    json.dump(out, open(os.path.join(SC, 'russia-countries.json'), 'w'), ensure_ascii=False, indent=0)
+    with open(os.path.join(SC, 'russia-countries.json'), 'w', encoding='utf-8') as fh:
+        json.dump(out, fh, ensure_ascii=False, indent=0)
 
 if __name__ == '__main__':
     {'prep': prep, 'meta': meta}[sys.argv[1]]()
