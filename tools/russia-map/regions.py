@@ -160,11 +160,12 @@ def main():
     print('no geometry for:', [r['code'] for r in out if r['code'] not in have])
     print('no metadata for:', [c for c in have if c not in {r['code'] for r in out} and c != 'RU-X01~'])
     # страны Европы, Азии и Северной Африки — таблицу собирает countries.py meta
-    countries = json.load(open(os.path.join(SC, 'russia-countries.json')))
+    with open(os.path.join(SC, 'russia-countries.json'), encoding='utf-8') as fh:
+        countries = json.load(fh)
     have_c = {f['properties']['grp'] for f in
               json.load(open(os.path.join(SC, 'countries_40.json')))['features']}
     print('countries without geometry:', [c['code'] for c in countries if c['code'] not in have_c])
-    with open(os.path.join(SC, 'russia-regions.js'), 'w') as fh:
+    with open(os.path.join(SC, 'russia-regions.js'), 'w', encoding='utf-8') as fh:
         fh.write('window.RU_REGIONS = ')
         json.dump(out, fh, ensure_ascii=False, indent=0)
         # Россия как страна (когда субъекты на карте выключены): площадь и
